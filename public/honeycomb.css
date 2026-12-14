@@ -1,0 +1,5 @@
+/* kits/honeycomb/honeycomb.css: the soft honeycomb behind every web page (14.12.2026).
+   Hairline hexagons about 5 % lighter than the background, cells 28 px across, drawn as SVG (no image file), fixed behind everything.
+   Use: link this file after the site's stylesheet; put class="hc" on <body> (or any element that should carry it). */
+:root{--hc-tile:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27.71' height='48' viewBox='0 0 27.71 48'%3E%3Cpath d='M0 8.0 L13.855 0 L27.71 8.0 M0 8.0 V24.0 M27.71 8.0 V24.0 M0 24.0 L13.855 32 L27.71 24.0 M13.855 32 V48' fill='none' stroke='%23ffffff' stroke-opacity='.055' stroke-width='.8'/%3E%3C/svg%3E")}
+.hc{background-image:var(--hc-tile);background-size:27.71px 48px;background-attachment:fixed}

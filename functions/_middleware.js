@@ -2,7 +2,7 @@
 // After login, pages and media come from KV ("site:<path>"); the static files of this repository are only the login, admin and scripts.
 import { readSession, json, NOSTORE, content, partsBody, countWrites } from "./_lib.js";
 import { mustChangeAllows, writeAllowed } from "./_users.mjs";
-const OPEN = new Set(["/login", "/login.html", "/api/login", "/api/google", "/style.css", "/login.js", "/favicon.svg", "/robots.txt"]);
+const OPEN = new Set(["/login", "/login.html", "/api/login", "/api/google", "/style.css", "/login.js", "/eye.js", "/honeycomb.css", "/favicon.svg", "/robots.txt"]);
 const OPEN_PREFIX = ["/api/export"];   // these check their own secret
 // Content Security Policy: scripts only from this site and Google's sign-in library; no inline script except the exact ones the
 // private pages carry, allowed by their SHA-256 (computed below when such a page is served); no plugins, no framing, no foreign forms.

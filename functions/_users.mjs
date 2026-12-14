@@ -112,7 +112,7 @@ export async function changeOwn(user, current, next, hash, verify) {
 }
 
 // while a password change is due, only these paths are open
-export const MUST_OPEN = ["/account", "/account.html", "/api/password", "/api/logout", "/api/me", "/api/sessions", "/style.css", "/account.js", "/favicon.svg"];
+export const MUST_OPEN = ["/account", "/account.html", "/api/password", "/api/logout", "/api/me", "/api/sessions", "/style.css", "/account.js", "/eye.js", "/honeycomb.css", "/favicon.svg"];
 export const mustChangeAllows = (path) => MUST_OPEN.some((p) => path === p || path === p + "/" || path.startsWith(p + "?"));
 
 export const publicUser = (u) => ({ email: u.email, username: isUsername(u.email), name: u.name, role: u.role, lang: u.lang || "en", disabled: !!u.disabled,
