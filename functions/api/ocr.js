@@ -13,11 +13,14 @@ export async function onRequestPost({ request, env }) {
   const r = await env.DB.getWithMetadata("photo:" + id, "arrayBuffer");
   if (!r || r.value === null) return json({ error: "Picture not found." }, 404);
   if (!env.GEMINI_KEY) return json({ error: "Reading pictures is not set up yet: type the numbers." }, 503);
-  const models = (env.GEMINI_MODELS || "gemini-2.5-flash,gemini-2.0-flash").split(",");
+  const models = (env.GEMINI_MODELS || "gemini-flash-latest,gemini-2.5-flash").split(",");
+  const keys = env.GEMINI_KEY.split(",").map((k) => k.trim()).filter(Boolean);
+  const start = Math.floor(Math.random() * keys.length);   // spread the free-tier limits over the keys
   let last = "";
-  for (const m of models) {
+  for (let n = 0; n < keys.length * models.length; n++) {
+    const key = keys[(start + Math.floor(n / models.length)) % keys.length], m = models[n % models.length];
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m.trim()}:generateContent`, {
-      method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
+      method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({ contents: [{ parts: [{ text: PROMPT }, { inline_data: { mime_type: (r.metadata || {}).type || "image/jpeg", data: b64(r.value) } }] }],
         generationConfig: { temperature: 0, responseMimeType: "application/json" } }),
     });
