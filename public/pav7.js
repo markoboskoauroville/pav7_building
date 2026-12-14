@@ -16,13 +16,11 @@ let R = [], C = {};
 const N = { tenant: document.body.dataset.tenant || "Tenant", owner: document.body.dataset.owner || "Owner" };   // the names live in the private page, never here
 
 // ---- the drums: every digit a little wheel, the tenths in red, like the real counters ----
-function drums(el, value, intDigits) {
+function drums(el, value, intDigits) {   // whole digits only, one per box, the tenths in red; never a half-turned drum
   if (value === null || value === undefined) { el.innerHTML = ""; return; }
   const [i, f = "0"] = value.toFixed(1).split(".");
-  const ds = i.padStart(intDigits, "0").split("");
-  el.innerHTML = ds.map((d, k) => `<span class="drum" style="--d:${d};--k:${k}"><i>${[...Array(10).keys()].map((n) => `<b>${n}</b>`).join("")}</i></span>`).join("")
-    + `<span class="drum red" style="--d:${f};--k:${ds.length}"><i>${[...Array(10).keys()].map((n) => `<b>${n}</b>`).join("")}</i></span><span class="unit">kWh</span>`;
-  requestAnimationFrame(() => el.classList.add("on"));
+  el.innerHTML = i.padStart(intDigits, "0").split("").map((d) => `<span class="drum">${d}</span>`).join("")
+    + `<span class="drum red">${f}</span><span class="unit">kWh</span>`;
 }
 
 // ---- periods: between two readings that both have the meter ----

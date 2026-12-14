@@ -4,7 +4,7 @@ import { json } from "../_lib.js";
 const PROMPT = `This photo shows an electricity meter in a house in Zagreb. Two kinds are possible:
 "room": a black Landis+Gyr single-phase meter (CM160) with two drum registers "1" and "2", the last drum (red) is tenths.
 "house": a grey Iskra three-phase meter (T22CDU1, "TRIFAZNI STEVEC") with registers "1" and "2", after the comma the red drum is tenths.
-Read both registers exactly as the drums show. If a drum is between two digits, take the lower digit (the one that is rolling away).
+Read both registers exactly as the drums show. If a drum is between two digits (half turned), take the NEXT, higher digit (the one coming into view); 9 going to 0 carries into the drum on its left.
 Answer ONLY JSON: {"meter":"room"|"house"|"unknown","t1":number|null,"t2":number|null,"confidence":0..1,"note":"short"}. Numbers with one decimal (tenths).`;
 const b64 = (buf) => { let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 export async function onRequestPost({ request, env }) {

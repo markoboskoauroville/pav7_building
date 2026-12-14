@@ -33,10 +33,7 @@ h2{font-size:28px;margin:0 0 18px;font-weight:650}.sub{color:var(--mute);font-we
 .room .dot{background:var(--room);color:var(--room)}.house .dot{background:var(--house);color:var(--house)}
 .drums{display:flex;align-items:center;gap:3px;background:#0d0a08;border-radius:10px;padding:10px 12px;width:max-content;max-width:100%;box-shadow:inset 0 3px 10px #000}
 .drums.ghost{margin-top:8px;transform:scale(.72);transform-origin:left top;opacity:.7}
-.drum{position:relative;width:34px;height:48px;overflow:hidden;border-radius:5px;background:linear-gradient(180deg,#0b0b0b,#2a2a2a 45%,#2a2a2a 55%,#0b0b0b)}
-.drum i{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;transition:transform 1.6s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--k)*90ms);transform:translateY(0)}
-.drums.on .drum i{transform:translateY(calc(var(--d)*-48px))}
-.drum b{height:48px;display:grid;place-items:center;font:600 30px/1 "DIN Alternate","Helvetica Neue",Arial,sans-serif;color:#f4f1ea}
+.drum{position:relative;width:34px;height:48px;overflow:hidden;border-radius:5px;display:grid;place-items:center;font:600 30px/1 "DIN Alternate","Helvetica Neue",Arial,sans-serif;color:#f4f1ea;background:linear-gradient(180deg,#0b0b0b,#2a2a2a 45%,#2a2a2a 55%,#0b0b0b)}
 .drum.red{background:linear-gradient(180deg,#5c0f0a,var(--red) 45%,var(--red) 55%,#5c0f0a)}
 .drum::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.65),transparent 30%,transparent 70%,rgba(0,0,0,.65));pointer-events:none}
 .unit{margin-left:8px;color:var(--mute);font:13px system-ui}
