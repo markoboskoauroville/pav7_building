@@ -79,3 +79,5 @@ body.login .card{width:min(400px,92vw);background:var(--surf);border:1px solid v
 .pwwrap{position:relative;display:block}.pwwrap input{padding-right:46px}
 button.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--ink3);padding:7px;border-radius:8px;display:grid;place-items:center}
 button.eye:hover{color:var(--acc)}
+.closex{position:fixed;top:12px;right:12px;z-index:50;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--surf2);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 20px -8px #000;text-decoration:none}
+.closex:hover{color:var(--acc);border-color:var(--acc)}
