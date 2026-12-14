@@ -29,14 +29,14 @@ function drums(el, value, intDigits) {
 const usedRoom = (a, b) => (a.room1 == null || b.room1 == null ? null : b.room1 - a.room1 + (a.room2 != null && b.room2 != null ? b.room2 - a.room2 : 0));
 const usedHouse = (a, b) => (a.house1 == null || b.house1 == null ? null : { t1: b.house1 - a.house1, t2: a.house2 != null && b.house2 != null ? b.house2 - a.house2 : 0 });
 function marginal(k, months) {   // what k more kWh add to a bill: the energy and network prices with their fees and VAT, no fixed parts
-  const m = C.model || "plavi";
+  const m = C.model === "bijeli" ? "bijeli" : "plavi";
   return billFor({ kwhT1: k, kwhT2: 0, months, model: m }).total - billFor({ kwhT1: 0, kwhT2: 0, months, model: m }).total;
 }
 function period(a, b) {
   const d = days(a.date, b.date), months = d / 30.4375, room = usedRoom(a, b), house = usedHouse(a, b);
-  const p = { a, b, d, months, room, house: house ? house.t1 + house.t2 : null };
+  const p = { a, b, d, months, room, house: house ? house.t1 + house.t2 : null, vt: house ? house.t1 : null, nt: house ? house.t2 : null };
   if (house && house.t1 + house.t2 > 0) {
-    const two = C.model === "bijeli";
+    const two = C.model === "bijeli" || ((C.model || "auto") === "auto" && house.t2 > 0);
     p.bill = billFor({ kwhT1: two ? house.t1 : house.t1 + house.t2, kwhT2: two ? house.t2 : 0, months, model: two ? "bijeli" : "plavi" });
     if (room !== null) {
       p.tenant = C.split === "energy" ? marginal(room, months) : p.bill.total * Math.min(1, room / p.house);
@@ -79,12 +79,14 @@ function renderBill() {
   const today = new Date().toISOString().slice(0, 10), base = [...R].reverse().find((x) => x.house1 != null && x.room1 != null);
   let html = "";
   if (p) {
-    html += `<div class="split"><div class="card"><p class="k">${fmtDate(p.a.date)} → ${fmtDate(p.b.date)} · ${p.d} days</p><p class="big">${eur(p.bill.total)}</p><p>the whole house · ${kwh(p.house, 1)}</p></div>
-      <div class="card room"><p class="k">${N.tenant}</p><p class="big">${eur(p.tenant)}</p><p>${kwh(p.room, 1)} · ${p.house ? Math.round(100 * p.room / p.house) : 0} %</p></div>
-      <div class="card house"><p class="k">${N.owner}</p><p class="big">${eur(p.owner)}</p><p>${kwh(p.house - p.room, 1)}</p></div></div>
+    const avg = p.bill.total / p.house;
+    html += `<div class="split"><div class="card house"><p class="k">Whole house · ${fmtDate(p.a.date)} → ${fmtDate(p.b.date)} · ${p.d} days</p><p class="big">${eur(p.bill.total)}</p>
+        <p>${kwh(p.house, 1)}${p.nt > 0 ? ` · VT ${kwh(p.vt, 1)} · NT ${kwh(p.nt, 1)}` : ""}</p><p class="small">average ${eur(avg)} per kWh</p></div>
+      <div class="card room"><p class="k">${N.tenant}</p><p class="big">${eur(p.tenant)}</p><p>${kwh(p.room, 1)} · ${p.house ? Math.round(100 * p.room / p.house) : 0} % of the house</p><p class="small">at the house's average price</p></div>
+      <div class="card owner"><p class="k">${N.owner}</p><p class="big">${eur(p.owner)}</p><p>${kwh(p.house - p.room, 1)}</p></div></div>
       <details><summary>The bill line by line (HEP formula)</summary>${lines(p.bill)}</details>`;
   } else if (base) {
-    html += `<div class="split"><div class="card"><p class="k">Starting point ${fmtDate(base.date)}</p><p class="big">0,00 €</p><p>Both meters were read on ${fmtDate(base.date)}. The first bill is worked out at the next reading.</p></div>`;
+    html += `<div class="split"><div class="card house"><p class="k">Starting point ${fmtDate(base.date)}</p><p class="big">0,00 €</p><p>Whole house: VT ${(base.house1 ?? 0).toLocaleString("hr-HR", { minimumFractionDigits: 1 })} · NT ${(base.house2 ?? 0).toLocaleString("hr-HR", { minimumFractionDigits: 1 })}</p><p class="small">The first bill is worked out at the next reading, on the last day of the month.</p></div>`;
     if (lastRoom && lastRoom.estimate) html += `<div class="card room"><p class="k">${N.tenant}, ${fmtDate(lastRoom.a.date)} → ${fmtDate(lastRoom.b.date)}</p><p class="big">${eur(lastRoom.tenant)}</p><p>${kwh(lastRoom.room, 1)} · estimate at ${eur(lastRoom.tenant / lastRoom.room)} per kWh</p></div>`;
     html += `</div>`;
   }
@@ -96,14 +98,16 @@ function renderBill() {
 }
 function renderLog() {
   const P = periods(), byB = new Map(P.map((p) => [p.b.id, p]));
+  const f1 = (v) => (v != null ? v.toLocaleString("hr-HR", { minimumFractionDigits: 1 }) : "–");
   $("#log tbody").innerHTML = [...R].reverse().map((e) => { const p = byB.get(e.id) || {};
     return `<tr class="${e.kind === "history" ? "hist" : ""}"><td>${fmtDate(e.date)}${e.note ? `<br><small>${esc(e.note)}</small>` : ""}</td>
-      <td class="n">${e.room1 != null ? e.room1.toLocaleString("hr-HR", { minimumFractionDigits: 1 }) : "–"}${e.photoRoom ? ` <a href="#" data-photo="${e.photoRoom}" title="photo">📷</a>` : ""}</td>
-      <td class="n">${e.house1 != null ? e.house1.toLocaleString("hr-HR", { minimumFractionDigits: 1 }) : "–"}${e.photoHouse ? ` <a href="#" data-photo="${e.photoHouse}" title="photo">📷</a>` : ""}</td>
-      <td class="n">${p.d ? p.d + " d" : ""}</td><td class="n">${p.room != null ? kwh(p.room, 1) : ""}</td><td class="n">${p.house != null ? kwh(p.house, 1) : ""}</td>
+      <td class="n">${f1(e.house1)}${e.photoHouse ? ` <a href="#" data-photo="${e.photoHouse}" title="photo">📷</a>` : ""}</td><td class="n">${f1(e.house2)}</td>
+      <td class="n">${f1(e.room1)}${e.photoRoom ? ` <a href="#" data-photo="${e.photoRoom}" title="photo">📷</a>` : ""}</td>
+      <td class="n">${p.d || ""}</td><td class="n">${p.house != null ? kwh(p.house, 1) + (p.nt > 0 ? `<br><small>VT ${p.vt.toFixed(1)} · NT ${p.nt.toFixed(1)}</small>` : "") : ""}</td>
+      <td class="n">${p.room != null ? kwh(p.room, 1) : ""}</td><td class="n">${p.bill ? eur(p.bill.total) : ""}</td>
       <td class="n">${p.tenant != null ? eur(p.tenant) + (p.estimate ? "*" : "") : ""}${e.paid != null ? `<br><small>paid ${eur(e.paid)}</small>` : ""}</td><td class="n">${p.owner != null ? eur(p.owner) : ""}</td>
       <td class="act"><button class="quiet" data-edit="${e.id}">Edit</button><button class="quiet" data-del="${e.id}">Delete</button></td></tr>`; }).join("")
-    || `<tr><td colspan="9" class="note">No readings yet.</td></tr>`;
+    || `<tr><td colspan="11" class="note">No readings yet.</td></tr>`;
   renderChart(P);
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -121,9 +125,10 @@ function renderChart(P) {   // kWh a day per period, room and house side by side
 }
 function renderHow() {
   const s = C.split === "energy" ? `${N.tenant} pays only what his own kWh add to the bill (energy, network, fees and VAT per kWh); the fixed monthly parts stay with the house.`
-    : `The whole bill of the period is split by kWh: ${N.tenant}'s share is the room meter's kWh divided by the house meter's kWh. The fixed monthly parts are shared the same way.`;
-  $("#how-text").innerHTML = `<p>Each period runs from one reading to the next. The house meter's kWh go through HEP Elektra's price formula (tariff model <b>${C.model === "bijeli" ? "Bijeli, two tariffs" : "Plavi, one tariff"}</b>): energy, network, renewables fee, the monthly fixed parts for the days of the period, VAT.</p><p>${s}</p><p>Readings from before the house meter was logged (*) are estimates at the price per kWh of the formula.</p>`;
-  $("#cfg [name=model]").value = C.model || "plavi"; $("#cfg [name=split]").value = C.split || "proportional";
+    : `The whole house bill of the period is split by kWh: ${N.tenant}'s share is the room meter's kWh divided by the house meter's kWh, so he pays the house's average price per kWh.`;
+  $("#how-text").innerHTML = `<p>Each period runs from one reading to the next (the last day of the month). The whole house meter's kWh go through HEP Elektra's price formula: when its register 2 (NT, cheap) moves, the two-tariff model <b>Bijeli</b> prices VT and NT separately; otherwise the one-tariff <b>Plavi</b>. Energy, network, renewables fee, the monthly fixed parts for the days of the period, VAT 13 %.</p><p>${s}</p>
+    <p><b>Why the average price:</b> the room meter counts everything on its register 1; it does not know which kWh fell in the cheap hours. Until it also counts two tariffs, the fair split is the house's own mix of VT and NT.</p><p>Readings from before the house meter was logged (*) are estimates.</p>`;
+  $("#cfg [name=model]").value = C.model || "auto"; $("#cfg [name=split]").value = C.split || "proportional";
 }
 function render() { renderMeters(); renderBill(); renderLog(); renderHow(); }
 
@@ -169,24 +174,16 @@ form.addEventListener("submit", async (ev) => {
 function resetForm() { form.reset(); form.id.value = ""; form.date.value = new Date().toISOString().slice(0, 10); $$("#entry .drop img").forEach((i) => (i.hidden = true)); $$(".ocr").forEach((o) => (o.textContent = "")); $("#cancel").hidden = true; $("#form-title").firstChild.textContent = "New reading "; }
 $("#cancel").onclick = resetForm;
 document.addEventListener("click", async (ev) => {
-  const t = ev.target.closest("[data-photo],[data-edit],[data-del],[data-view]"); if (!t) return;
+  const t = ev.target.closest("[data-photo],[data-edit],[data-del]"); if (!t) return;
   if (t.dataset.photo) { ev.preventDefault(); const d = $("#photo"); $("img", d).src = "/api/photos/" + t.dataset.photo; d.showModal(); }
   if (t.dataset.edit) { const e = R.find((x) => x.id === t.dataset.edit);
     for (const k of ["id", "date", "room1", "room2", "house1", "house2", "paid", "note", "photoRoom", "photoHouse"]) form[k].value = e[k] ?? "";
     $("#cancel").hidden = false; $("#form-title").firstChild.textContent = "Change the reading of " + fmtDate(e.date) + " "; location.hash = "#add"; }
   if (t.dataset.del) { const e = R.find((x) => x.id === t.dataset.del);
     if (confirm(`Delete the reading of ${fmtDate(e.date)}?`)) { await api("/api/readings?id=" + e.id, { method: "DELETE" }); await load(); } }
-  if (t.dataset.view) showView(t.dataset.view);
 });
 $("#cfg").addEventListener("submit", async (ev) => { ev.preventDefault(); C = await api("/api/config", { method: "PUT", body: JSON.stringify(Object.fromEntries(new FormData(ev.target))) }); render(); });
 
-// ---- where we are: Street View, satellite, Google Earth (loaded only when chosen) ----
-function showView(v) {
-  const box = $("#viewer"), url = box.dataset[v];
-  $$(".tabs [data-view]").forEach((b) => b.setAttribute("aria-selected", b.dataset.view === v));
-  if (v === "earth") { box.innerHTML = `<a class="earth" href="${url}" target="_blank" rel="noopener"><img src="/img/earth.jpg" alt="Google Earth view of the block"><span>Open in Google Earth ↗</span></a>`; return; }
-  box.innerHTML = url ? `<iframe src="${url}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen title="${v}"></iframe>` : "";
-}
 async function load() { const j = await api("/api/readings"); R = j.readings; C = j.config || {}; render(); }
 api("/api/me").then((m) => { if (m.role === "admin") $$(".admin-only").forEach((a) => (a.hidden = false)); }).catch(() => {});
-showView("street"); load();
+load();

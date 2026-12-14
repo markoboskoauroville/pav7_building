@@ -84,3 +84,11 @@ dialog{border:0;border-radius:var(--r);background:var(--panel);color:var(--ink);
 dialog img{max-width:88vw;max-height:80vh;display:block}dialog::backdrop{background:rgba(0,0,0,.7)}
 footer{text-align:center;color:var(--mute);padding:30px;font-size:13px;border-top:1px solid var(--line)}
 img[src$=".jpg"]{background:var(--panel)}
+/* bill-only page (14.12.2026) */
+body.plain header.bar{max-width:1120px;margin:0 auto;padding:28px 20px 0;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+body.plain header.bar h1{font-size:clamp(30px,5vw,46px);margin:2px 0 0}
+body.plain header.bar nav{display:flex;gap:8px;align-items:center}
+body.plain header.bar nav a{text-decoration:none;padding:8px 14px;border-radius:999px;font-size:14px;color:var(--ink);background:var(--panel2);border:1px solid var(--line)}
+body.plain header.bar nav a.cta{background:var(--amber);color:#1d1410;border-color:var(--amber);font-weight:700}
+body.plain main section{margin:36px 0}
+.card.owner{border-top:3px solid var(--mute)}.card .small{color:var(--mute);font-size:13px;margin-top:4px}

@@ -4,7 +4,7 @@ export const onRequestGet = async ({ env }) => json((await env.DB.get("config", 
 export async function onRequestPut({ request, env, data }) {
   const b = await request.json().catch(() => ({}));
   const c = (await env.DB.get("config", "json")) || {};
-  if (b.model) c.model = ["bijeli", "plavi"].includes(b.model) ? b.model : "plavi";
+  if (b.model) c.model = ["auto", "bijeli", "plavi"].includes(b.model) ? b.model : "auto";
   if (b.split) c.split = ["proportional", "energy"].includes(b.split) ? b.split : "proportional";
   if ("price" in b) c.price = b.price === "" || b.price === null ? null : Math.max(0, Math.min(5, Number(b.price) || 0));
   await env.DB.put("config", JSON.stringify(c));
