@@ -193,6 +193,31 @@ function applyView() {
   for (const el of $$("[data-hr]")) { if (!el.dataset.en) el.dataset.en = el.innerHTML; el.innerHTML = V.hr ? el.dataset.hr : el.dataset.en; }
   const bar = $("#asbar"); if (bar) bar.hidden = !V.as;
 }
+// ---- the landlady's page: only the two counters of the chosen date, the photos as proof; the drums roll half a second with a blur ----
+const DIG = 5;
+function reelRow(el, value) {
+  if (!el.children.length) el.innerHTML = Array.from({ length: DIG + 1 }, (_, k) => `<span class="reel${k === DIG ? " red" : ""}"><i>${"0123456789".split("").map((n) => `<b>${n}</b>`).join("")}</i></span>`).join("");
+  el.classList.toggle("empty", value == null);
+  const ds = value == null ? Array(DIG + 1).fill(0) : (value.toFixed(1).replace(".", "").padStart(DIG + 1, "0").slice(-(DIG + 1)).split("").map(Number));
+  [...el.children].forEach((r, k) => {
+    const i = r.firstChild, to = `translateY(${-ds[k] * 10}%)`;
+    if (i.style.transform && i.style.transform !== to) { r.classList.add("moving"); setTimeout(() => r.classList.remove("moving"), 500); }
+    i.style.transform = to;
+  });
+}
+function showDate(id) {
+  const e = R.find((x) => x.id === id) || {};
+  for (const row of $$("#simple .row")) reelRow(row, e[row.dataset.k] ?? null);
+  for (const f of $$("#simple .frame")) f.hidden = [...$$(".row", f)].every((r) => r.classList.contains("empty"));   // no reading of that meter that day: no frame
+  for (const b of $$("#simple .proof")) { const ph = e[b.dataset.k]; b.hidden = !ph; if (ph) { $("img", b).src = "/api/photos/" + ph; b.dataset.photo = ph; } }
+}
+function renderSimple() {
+  const list = [...R].filter((x) => x.house1 != null || x.room1 != null).reverse(), sel = $("#when");
+  sel.innerHTML = list.map((e) => `<option value="${e.id}">${fmtDate(e.date)}</option>`).join("");
+  sel.onchange = () => showDate(sel.value);
+  if (list[0]) showDate(list[0].id);
+}
+
 async function start() {
   const m = await api("/api/me").catch(() => ({}));
   const admin = m.role === "admin";
@@ -202,5 +227,6 @@ async function start() {
   const sw = $("#as-owner"); if (sw) sw.onclick = (e) => { e.preventDefault(); sessionStorage.setItem("asOwner", "1"); location.reload(); };
   const back = $("#as-back"); if (back) back.onclick = (e) => { e.preventDefault(); sessionStorage.removeItem("asOwner"); location.reload(); };
   applyView(); await load();
+  if (!V.editor) { $("#simple").hidden = false; renderSimple(); }
 }
 start();
