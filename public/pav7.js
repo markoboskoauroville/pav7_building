@@ -26,8 +26,8 @@ function drums(el, value, intDigits) {
 }
 
 // ---- periods: between two readings that both have the meter ----
-const usedRoom = (a, b) => (a.room1 == null || b.room1 == null ? null : b.room1 - a.room1 + ((b.room2 ?? 0) - (a.room2 ?? 0)));
-const usedHouse = (a, b) => (a.house1 == null || b.house1 == null ? null : { t1: b.house1 - a.house1, t2: (b.house2 ?? 0) - (a.house2 ?? 0) });
+const usedRoom = (a, b) => (a.room1 == null || b.room1 == null ? null : b.room1 - a.room1 + (a.room2 != null && b.room2 != null ? b.room2 - a.room2 : 0));
+const usedHouse = (a, b) => (a.house1 == null || b.house1 == null ? null : { t1: b.house1 - a.house1, t2: a.house2 != null && b.house2 != null ? b.house2 - a.house2 : 0 });
 function marginal(k, months) {   // what k more kWh add to a bill: the energy and network prices with their fees and VAT, no fixed parts
   const m = C.model || "plavi";
   return billFor({ kwhT1: k, kwhT2: 0, months, model: m }).total - billFor({ kwhT1: 0, kwhT2: 0, months, model: m }).total;
@@ -55,12 +55,12 @@ const periods = () => { const out = []; for (let i = 1; i < R.length; i++) {
 // ---- render ----
 function renderMeters() {
   const last = (f) => [...R].reverse().find((x) => x[f] != null);
-  for (const [id, f, n] of [["#m-room", "room", 6], ["#m-house", "house", 5]]) {
+  for (const [id, f, n] of [["#m-room", "room", 5], ["#m-house", "house", 5]]) {
     const el = $(id), l = last(f + "1");
     drums($('[data-reg="1"]', el), l ? l[f + "1"] : null, n);
     drums($('[data-reg="2"]', el), l ? l[f + "2"] : null, n);
     const prev = l && [...R].reverse().find((x) => x[f + "1"] != null && x.date < l.date);
-    const used = prev ? l[f + "1"] - prev[f + "1"] + ((l[f + "2"] ?? 0) - (prev[f + "2"] ?? 0)) : null;
+    const used = prev ? l[f + "1"] - prev[f + "1"] + (l[f + "2"] != null && prev[f + "2"] != null ? l[f + "2"] - prev[f + "2"] : 0) : null;
     const photo = l && (f === "room" ? l.photoRoom : l.photoHouse);
     $(".facts", el).innerHTML = l ? `<div><dt>Read</dt><dd>${fmtDate(l.date)}</dd></div>`
       + (prev ? `<div><dt>Since ${fmtDate(prev.date)}</dt><dd>${kwh(used, 1)} · ${days(prev.date, l.date)} days</dd></div><div><dt>Per day</dt><dd>${kwh(used / days(prev.date, l.date), 1)}</dd></div>` : `<div><dt>Start</dt><dd>this is the starting point</dd></div>`)
