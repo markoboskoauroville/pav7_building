@@ -209,7 +209,7 @@ function showDate(id) {
   const e = R.find((x) => x.id === id) || {};
   for (const row of $$("#simple .row")) reelRow(row, e[row.dataset.k] ?? null);
   for (const f of $$("#simple .frame")) f.hidden = [...$$(".row", f)].every((r) => r.classList.contains("empty"));   // no reading of that meter that day: no frame
-  for (const b of $$("#simple .proof")) { const ph = e[b.dataset.k]; b.hidden = !ph; if (ph) { $("img", b).src = "/api/photos/" + ph; b.dataset.photo = ph; } }
+  for (const b of $$("#simple .proof")) { const ph = e[b.dataset.k]; b.hidden = !ph; if (ph) b.dataset.photo = ph; }
 }
 function renderSimple() {
   const list = [...R].filter((x) => x.house1 != null || x.room1 != null).reverse(), sel = $("#when");
