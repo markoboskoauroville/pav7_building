@@ -89,3 +89,9 @@ body.plain header.bar nav a{text-decoration:none;padding:8px 14px;border-radius:
 body.plain header.bar nav a.cta{background:var(--amber);color:#1d1410;border-color:var(--amber);font-weight:700}
 body.plain main section{margin:36px 0}
 .card.owner{border-top:3px solid var(--mute)}.card .small{color:var(--mute);font-size:13px;margin-top:4px}
+/* the landlady's view: read only (14.12.2026) */
+body.viewer .editor-only{display:none!important}
+.asbar{background:var(--amber);color:#1d1410;text-align:center;padding:9px 14px;font:600 14px system-ui}.asbar a{color:#1d1410;margin-left:10px}
+.owner-btn{text-decoration:none;padding:8px 16px;border-radius:999px;font:600 14px system-ui;color:var(--ink);background:var(--panel2);border:1px solid var(--amber)}
+.how-wrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 18px}.how-wrap summary{color:var(--mute)}
+.how-wrap .how{border:0;padding:12px 0 0;background:none}
