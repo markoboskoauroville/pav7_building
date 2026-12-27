@@ -1,6 +1,6 @@
 "use strict";
 // USER VIEW / ADMIN VIEW (kit user-view), the button. One script tag on every page behind the login. Only an admin gets a
-// button: /api/view answers 403 to everyone else and nothing is made. Green = user view is on, white = off.
+// button: /api/view answers 403 to everyone else and nothing is made. Orange = user view is on, gray = off.
 (async () => {
   const r = await fetch("/api/view", { credentials: "same-origin" }).catch(() => null);
   const d = r && await r.json().catch(() => null);   // read also the 403: an unread answer keeps the request open
@@ -11,7 +11,7 @@
   b.setAttribute("aria-pressed", String(user));
   b.title = user ? "Back to your own view" : "See the site as a user sees it";
   const bar = document.querySelector("header");
-  const c = user ? "#33D17A" : "#fff";
+  const c = user ? "#e9853b" : "#9a928a";
   b.style.cssText = `font:600 12px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:${c};background:#171411;border:1px solid ${c};border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap;`
     + (bar ? "margin-left:14px;" : "position:fixed;top:12px;left:12px;z-index:60;");
   b.addEventListener("click", async () => {
@@ -37,6 +37,7 @@
     b.style.cssText = own + `position:fixed;top:${Math.min(Math.max(bar.getBoundingClientRect().bottom, 0), 120) + 8}px;right:12px;margin:0;z-index:2147483000;`;
   };
   place(); addEventListener("resize", place); addEventListener("load", place);
+  for (const ms of [400, 1500, 4000]) setTimeout(place, ms);   // a page may hide its header after it has loaded
   // a page that draws its header by script wipes the button: put it back
   new MutationObserver(() => { if (!b.isConnected) { bar.append(b); place(); } }).observe(bar, { childList: true });
 })();
