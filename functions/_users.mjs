@@ -5,7 +5,8 @@
 // hash(password) -> {salt, hash, iter} and verify(user, password) -> bool are passed in.
 // NIST SP 800-63B-4: 15 characters for a password that is the only factor, at least 64 allowed, no composition rules,
 // no periodic change, a blocklist of common and breached passwords (the breached check runs in _lib.js, Pwned Passwords k-anonymity).
-export const MIN_PW = 15, MAX_PW = 200;
+// Marko, 27.12.2026: a password an ADMIN sets needs only 8 (MIN_ADMIN_PW); the user's own change in /account keeps 15.
+export const MIN_PW = 15, MIN_ADMIN_PW = 8, MAX_PW = 200;
 export const norm = (e) => String(e || "").trim().toLowerCase();
 export const valid = (e) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e);
 // what a user may sign in with; older records have no switches: Google on, password on when one is set
@@ -20,9 +21,9 @@ const activeAdmins = (users) => Object.values(users).filter((u) => u.role === "a
 const bool = (v, d) => (v === undefined || v === null ? d : !!v);
 const COMMON = ["password", "passwort", "lozinka", "qwerty", "123456", "111111", "abc123", "iloveyou", "letmein", "welcome", "admin", "zagreb", "hrvatska", "volimte"];
 // why a password is refused, in plain words; null = fine
-export function pwError(p, email = "", name = "") {
+export function pwError(p, email = "", name = "", min = MIN_PW) {
   p = String(p || "");
-  if ([...p].length < MIN_PW) return `A password needs at least ${MIN_PW} characters (a few words with spaces are fine).`;
+  if ([...p].length < min) return `A password needs at least ${min} characters (a few words with spaces are fine).`;
   if (p.length > MAX_PW) return "That password is too long.";
   const low = p.toLowerCase().replace(/[\s._-]/g, "");
   if (new Set(low).size < 4) return "That password repeats the same few characters.";
@@ -49,7 +50,7 @@ export async function addUser(users, actor, d, hash, now) {
   if (!validId(email)) return { error: BAD_ID };
   if (users[email]) return { error: "This user exists already." };
   const pw = d.password ? String(d.password) : "";
-  if (pw && pwError(pw, email, d.name)) return { error: pwError(pw, email, d.name) };
+  if (pw && pwError(pw, email, d.name, MIN_ADMIN_PW)) return { error: pwError(pw, email, d.name, MIN_ADMIN_PW) };
   const u = { email, name: String(d.name || email.split("@")[0]).trim().slice(0, 80), role: d.role === "admin" ? "admin" : "user", lang: d.lang === "hr" ? "hr" : "en",
     disabled: false, google: isUsername(email) ? false : bool(d.google, true), pwAllowed: bool(d.pwAllowed, !!pw), mustChange: !!d.mustChange, sv: 0, created: now };
   if (pw) Object.assign(u, await hash(pw));
@@ -79,7 +80,7 @@ export async function editUser(users, actor, target, ch, hash) {
   if (ch.pwAllowed != null && !!ch.pwAllowed !== u.pwAllowed) { u.pwAllowed = !!ch.pwAllowed; what.push(`password sign-in ${u.pwAllowed ? "on" : "off"}`); if (!u.pwAllowed) bump = true; }
   if (ch.disabled != null && !!ch.disabled !== !!u.disabled) { u.disabled = !!ch.disabled; what.push(u.disabled ? "disabled" : "enabled"); if (u.disabled) bump = true; }
   if (ch.password) {
-    const p = String(ch.password); const pe = pwError(p, u.email, u.name); if (pe) return { error: pe };
+    const p = String(ch.password); const pe = pwError(p, u.email, u.name, MIN_ADMIN_PW); if (pe) return { error: pe };
     Object.assign(u, await hash(p)); what.push("password set"); bump = true;
   }
   if (ch.mustChange != null && !!ch.mustChange !== u.mustChange) { u.mustChange = !!ch.mustChange; what.push(`must change ${u.mustChange ? "on" : "off"}`); }

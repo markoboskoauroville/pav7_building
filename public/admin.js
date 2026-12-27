@@ -9,7 +9,7 @@ const size=n=>n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toFixed
 const device=ua=>{ua=ua||"";const os=/Android/.test(ua)?"Android":/iPhone|iPad/.test(ua)?"iOS":/Mac OS/.test(ua)?"Mac":/Windows/.test(ua)?"Windows":/Linux/.test(ua)?"Linux":"?";
   const br=/Edg\//.test(ua)?"Edge":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"browser";return br+" · "+os};
 const tick=(on,label,title)=>`<span class="chip ${on?"on":"off"}" title="${esc(title)}">${label} ${on?"✓":"–"}</span>`;
-const MIN=15;
+const MIN=8;
 let U=[], ME="", O={audit:[],answers:[],files:[],questionnaires:[]}, filter="all", open=null;
 const say=(el,t,ok)=>{el.textContent=t||"";el.classList.toggle("ok",!!ok)};
 async function api(url,body,method="POST"){

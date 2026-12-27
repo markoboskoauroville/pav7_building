@@ -30,7 +30,7 @@ test("at least one way to sign in, and password on needs a password", async () =
   assert.match((await editUser(base(), "a@x.org", "a@x.org", { pwAllowed: true }, hash)).error, /no password yet/);
   const r = await editUser(base(), "a@x.org", "a@x.org", { pwAllowed: true, password: "long enough phrase ok", google: false }, hash);
   assert.equal(r.error, undefined); assert.equal(canPassword(r.users["a@x.org"]), true); assert.equal(canGoogle(r.users["a@x.org"]), false);
-  assert.match((await editUser(base(), "a@x.org", "u@x.org", { password: "short" }, hash)).error, /at least 15/);
+  assert.match((await editUser(base(), "a@x.org", "u@x.org", { password: "short" }, hash)).error, /at least 8/);
   assert.match((await addUser(base(), "a@x.org", { email: "n@x.org", google: false }, hash, "t")).error, /At least one/);
 });
 
