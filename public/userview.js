@@ -26,12 +26,15 @@
   const off = () => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > document.documentElement.clientWidth || !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); };
   const own = b.style.cssText, wrap = bar.style.flexWrap;
   const place = () => {
+    if (b.parentNode !== bar) bar.append(b);
     b.style.cssText = own; bar.style.flexWrap = wrap;
     if (scrollY > 0 || !off()) return;
     bar.style.flexWrap = "wrap";
     if (!off()) return;
     bar.style.flexWrap = wrap;
-    b.style.cssText = own + `position:fixed;top:${Math.max(bar.getBoundingClientRect().bottom, 0) + 8}px;right:12px;margin:0;z-index:60;`;
+    // still cut off or covered: out of the header, on top of everything, near the top
+    document.body.append(b);
+    b.style.cssText = own + `position:fixed;top:${Math.min(Math.max(bar.getBoundingClientRect().bottom, 0), 120) + 8}px;right:12px;margin:0;z-index:2147483000;`;
   };
   place(); addEventListener("resize", place); addEventListener("load", place);
   // a page that draws its header by script wipes the button: put it back
