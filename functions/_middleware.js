@@ -1,6 +1,7 @@
 // Everything is behind the login except the login page. /admin and /api/admin/* only for an admin.
 // After login, pages and media come from KV ("site:<path>"); the static files of this repository are only the login, admin and scripts.
 import { readSession, json, NOSTORE, content, partsBody, countWrites } from "./_lib.js";
+import { viewAs, viewRoute, clearView } from "./_view.mjs";   // kits/user-view
 import { mustChangeAllows, writeAllowed } from "./_users.mjs";
 const OPEN = new Set(["/login", "/login.html", "/api/login", "/api/google", "/style.css", "/login.js", "/eye.js", "/honeycomb.css", "/favicon.svg", "/robots.txt"]);
 const OPEN_PREFIX = ["/api/export"];   // these check their own secret
@@ -39,11 +40,18 @@ function wrap(env) {
       return k === "put" || k === "delete" ? (...a) => { pending++; return f.apply(t, a); } : f.bind(t); } });
   } catch (_) { /* read-only env */ }
 }
+// kit user-view: the pages served from the store get the button's script here (no HTMLRewriter under node tests)
+function addView(res) {
+  if (typeof HTMLRewriter === "undefined") return res;
+  const out = new HTMLRewriter().on("body", { element: (e) => { e.append('<script src="/userview.js"></script>', { html: true }); } }).transform(res);
+  const r = new Response(out.body, out); r.headers.delete("content-length"); return r;
+}
 export async function onRequest(ctx) {
   wrap(ctx.env);
   const res = await handle(ctx);
   if (pending && ctx.waitUntil) { const n = pending; pending = 0; ctx.waitUntil(countWrites(ctx.env, n).catch(() => {})); }
-  return res;
+  const path = new URL(ctx.request.url).pathname;   // a sign-in and a sign-out start the view over
+  return (path === "/api/login" || path === "/api/logout") && res.status < 400 ? clearView(res) : res;
 }
 async function handle(ctx) {
   const { request, env } = ctx;
@@ -56,15 +64,17 @@ async function handle(ctx) {
     if (len > (p === "/api/photos" ? 4 * 1024 * 1024 : MAX_BODY)) return withSec(json({ error: "Too large." }, 413));
   }
   if (OPEN.has(p) || OPEN_PREFIX.some((x) => p === x || p.startsWith(x + "/"))) return withSec(await ctx.next(), NOSTORE);
-  const who = await readSession(env, request, ctx);
+  let who = await readSession(env, request, ctx);
   if (!who) {
     if (p.startsWith("/api/") || p === "/say") return withSec(json({ error: "login" }, 401));
     return withSec(new Response(null, { status: 302, headers: { location: `${url.origin}/login`, ...NOSTORE } }));
   }
+  if (who) who = viewAs(who, request);   // an admin in user view is a user from here on
   if (who.mustChange && !mustChangeAllows(p)) {   // a password change is due: nothing else until it is done
     if (p.startsWith("/api/") || p === "/say") return withSec(json({ error: "mustchange" }, 403));
     return withSec(new Response(null, { status: 302, headers: { location: `${url.origin}/account`, ...NOSTORE } }));
   }
+  if (p === "/api/view") return withSec(await viewRoute(request, who));
   const adminArea = p === "/admin" || p.startsWith("/admin/") || p.startsWith("/api/admin/");
   if (adminArea && who.role !== "admin")
     return withSec(p.startsWith("/api/") ? json({ error: "admin only" }, 403) : new Response("Forbidden", { status: 403, headers: NOSTORE }));
@@ -83,7 +93,7 @@ async function handle(ctx) {
     if (c) {
       const res = new Response(request.method === "HEAD" ? null : c.body, { headers: { "content-type": c.type, "content-length": String(c.body.byteLength) } });
       if (/^(audio|video)\//.test(c.type)) return withSec(ranged(c.body, c.type, request.headers.get("range")));
-      if (/^text\/html/.test(c.type)) return withSec(res, { ...NOSTORE, "content-security-policy": csp(await inlineHashes(c.body)) });
+      if (/^text\/html/.test(c.type)) return withSec(addView(res), { ...NOSTORE, "content-security-policy": csp(await inlineHashes(c.body)) });
       return withSec(res, NOSTORE);
     }
   }
